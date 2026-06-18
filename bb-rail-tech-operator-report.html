@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BB Rail Tech — Daily Report</title>
+<style>
+  :root{
+    --navy:#0f2747; --navy2:#173a63; --steel:#2e6da4; --accent:#f5a623;
+    --green:#2e9e5b; --red:#c0392b; --bg:#f4f6f9; --card:#ffffff;
+    --line:#e1e6ed; --text:#1d2733; --muted:#6b7787;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%;}
+  header{background:var(--navy);color:#fff;padding:16px;display:flex;align-items:center;gap:12px;
+    box-shadow:0 2px 6px rgba(0,0,0,.15);}
+  .logo{width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#e8890b);
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--navy);font-size:16px;flex-shrink:0;}
+  header h1{font-size:18px;margin:0;line-height:1.1;}
+  header .sub{font-size:11.5px;opacity:.75;font-weight:400;margin-top:2px;}
+  main{max-width:620px;margin:0 auto;padding:16px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px;
+    box-shadow:0 1px 3px rgba(20,40,70,.05);}
+  .card h2{margin:0 0 14px;font-size:16px;color:var(--navy);}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 4px;}
+  input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;font-size:16px;
+    background:#fff;color:var(--text);margin-bottom:14px;font-family:inherit;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--steel);box-shadow:0 0 0 3px rgba(46,109,164,.12);}
+  textarea{min-height:80px;resize:vertical;}
+  .row{display:flex;gap:12px;}
+  .row>div{flex:1;}
+  .hint{font-size:11.5px;color:var(--muted);margin:-10px 0 14px;}
+  button.primary{background:var(--steel);color:#fff;border:none;border-radius:8px;padding:15px;width:100%;
+    font-size:16px;font-weight:700;cursor:pointer;}
+  button.primary:active{background:#255a87;}
+  .req{color:var(--accent);}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;
+    padding:13px 24px;border-radius:30px;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);
+    opacity:0;pointer-events:none;transition:opacity .3s;z-index:50;}
+  .toast.show{opacity:1;}
+  .confirm{background:#eaf7ef;border:1px solid #b9e3c8;border-radius:12px;padding:18px;text-align:center;display:none;}
+  .confirm .check{width:54px;height:54px;border-radius:50%;background:var(--green);color:#fff;font-size:30px;
+    display:flex;align-items:center;justify-content:center;margin:0 auto 10px;}
+  .confirm h3{margin:0 0 4px;color:var(--navy);}
+  .confirm p{margin:0 0 14px;color:var(--muted);font-size:14px;}
+  .confirm button{background:var(--steel);color:#fff;border:none;border-radius:8px;padding:13px 22px;
+    font-size:15px;font-weight:700;cursor:pointer;}
+  .todaybar{font-size:12.5px;color:var(--muted);text-align:center;margin-top:4px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">BB</div>
+  <div>
+    <h1>BB Rail Tech</h1>
+    <div class="sub">Daily Operator Report &middot; Norfolk Southern</div>
+  </div>
+</header>
+
+<main>
+  <!-- FORM -->
+  <div class="card" id="formCard">
+    <h2>Submit Today's Report</h2>
+
+    <label>Date <span class="req">*</span></label>
+    <input type="date" id="f_date">
+
+    <div class="row">
+      <div>
+        <label>Operator Name <span class="req">*</span></label>
+        <input type="text" id="f_operator" placeholder="e.g. Landon">
+      </div>
+      <div>
+        <label>Truck Number</label>
+        <input type="text" id="f_truck" placeholder="e.g. T-29">
+      </div>
+    </div>
+
+    <label>Laborer(s)</label>
+    <input type="text" id="f_laborers" placeholder="e.g. Smallwood, Anthony Rose">
+    <div class="hint">Separate multiple laborers with commas.</div>
+
+    <div class="row">
+      <div>
+        <label>NS Job Code</label>
+        <input type="text" id="f_jobcode" placeholder="e.g. R-4">
+      </div>
+      <div>
+        <label>Location</label>
+        <input type="text" id="f_location" placeholder="e.g. Harrisburg PA">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Hours Worked</label>
+        <input type="number" id="f_hours" step="0.25" min="0" inputmode="decimal" placeholder="e.g. 10">
+      </div>
+      <div>
+        <label>Track Time (hrs)</label>
+        <input type="number" id="f_track" step="0.25" min="0" inputmode="decimal" placeholder="e.g. 7.5">
+      </div>
+    </div>
+
+    <label>Plate Count</label>
+    <input type="number" id="f_plates" step="1" min="0" inputmode="numeric" placeholder="e.g. 510">
+    <div class="hint">Plates distributed today.</div>
+
+    <label>Plates Staged</label>
+    <input type="number" id="f_staged" step="1" min="0" inputmode="numeric" placeholder="e.g. 510">
+    <div class="hint">Plates staged for distribution.</div>
+
+    <label>Trucking miles beyond 50 <span style="font-weight:400">(if hauling)</span></label>
+    <input type="number" id="f_miles" step="1" min="0" inputmode="numeric" placeholder="0">
+
+    <label>Notes</label>
+    <textarea id="f_notes" placeholder="Delays, equipment issues, weather, etc."></textarea>
+
+    <button class="primary" onclick="submitReport()">Submit Report</button>
+    <div class="todaybar" id="todayBar"></div>
+  </div>
+
+  <!-- CONFIRMATION -->
+  <div class="confirm" id="confirmCard">
+    <div class="check">&#10003;</div>
+    <h3>Report submitted</h3>
+    <p id="confirmMsg">Thank you. Your daily report has been recorded.</p>
+    <button onclick="newReport()">Submit Another Report</button>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CONFIG — paste your Google Apps Script Web App URL between the
+   quotes below (see BB-Rail-Tech-SETUP-Guide.md). Until you do,
+   reports save only on this device.
+   ============================================================ */
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbx87yILMDxhoF4HGklAXFTLE5dOyD9Y9FvJdXtG1eKvtNCvs0pZNBMM7xpNBYnWO28J/exec';
+
+/* Local backup storage (used if the network fails or no URL set). */
+const LS_BACKUP='bbrt_backup_v1';
+function loadBackup(){try{return JSON.parse(localStorage.getItem(LS_BACKUP))||[];}catch(e){return [];}}
+function saveBackup(v){localStorage.setItem(LS_BACKUP,JSON.stringify(v));}
+let sessionCount=0;
+
+let toastT;
+function toast(msg,err){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.background=err?'var(--red)':'var(--green)';
+  t.classList.add('show'); clearTimeout(toastT);
+  toastT=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+async function submitReport(){
+  const e={
+    id:Date.now(),
+    date:document.getElementById('f_date').value,
+    operator:document.getElementById('f_operator').value.trim(),
+    truck:document.getElementById('f_truck').value.trim(),
+    laborers:document.getElementById('f_laborers').value.trim(),
+    jobcode:document.getElementById('f_jobcode').value.trim(),
+    location:document.getElementById('f_location').value.trim(),
+    hours:document.getElementById('f_hours').value,
+    track:document.getElementById('f_track').value,
+    plates:document.getElementById('f_plates').value,
+    staged:document.getElementById('f_staged').value,
+    directfeed:false,
+    miles:document.getElementById('f_miles').value,
+    notes:document.getElementById('f_notes').value.trim()
+  };
+  if(!e.date){toast('Please pick a date',true);return;}
+  if(!e.operator){toast('Operator name is required',true);return;}
+
+  const btn=document.querySelector('#formCard button.primary');
+  btn.disabled=true; const orig=btn.textContent; btn.textContent='Submitting…';
+
+  let ok=false;
+  if(WEB_APP_URL){
+    try{
+      // text/plain body keeps this a "simple" request (no CORS preflight)
+      await fetch(WEB_APP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(e)});
+      ok=true;
+    }catch(err){ ok=false; }
+  }
+  if(!ok){ const b=loadBackup(); b.push(e); saveBackup(b); }
+
+  btn.disabled=false; btn.textContent=orig;
+  sessionCount++;
+  document.getElementById('confirmMsg').textContent =
+    `Thank you, ${e.operator}. Report for ${e.date}${e.jobcode?' (Job '+e.jobcode+')':''} ` +
+    (ok ? 'submitted.' : 'saved on this device (no connection — it will need manual sync).');
+  document.getElementById('formCard').style.display='none';
+  document.getElementById('confirmCard').style.display='block';
+  window.scrollTo(0,0);
+}
+
+function newReport(){
+  ['f_operator','f_truck','f_laborers','f_jobcode','f_location','f_hours','f_track','f_plates','f_staged','f_miles','f_notes']
+    .forEach(id=>document.getElementById(id).value='');
+  document.getElementById('confirmCard').style.display='none';
+  document.getElementById('formCard').style.display='block';
+  document.getElementById('f_date').value=new Date().toISOString().slice(0,10);
+  updateTodayBar();
+}
+
+function updateTodayBar(){
+  const pending=loadBackup().length;
+  let msg='';
+  if(sessionCount) msg=`${sessionCount} report(s) submitted from this device today. `;
+  if(pending) msg+=`⚠ ${pending} report(s) saved offline awaiting sync.`;
+  document.getElementById('todayBar').textContent=msg;
+}
+
+(function init(){
+  document.getElementById('f_date').value=new Date().toISOString().slice(0,10);
+  updateTodayBar();
+})();
+</script>
+</body>
+</html>

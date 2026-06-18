@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BB Rail Tech — Manager Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#0f2747; --navy2:#173a63; --steel:#2e6da4; --accent:#f5a623;
+    --green:#2e9e5b; --red:#c0392b; --bg:#f4f6f9; --card:#ffffff;
+    --line:#e1e6ed; --text:#1d2733; --muted:#6b7787;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%;}
+  header{background:var(--navy);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;
+    position:sticky;top:0;z-index:20;box-shadow:0 2px 6px rgba(0,0,0,.15);}
+  .logo{width:38px;height:38px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#e8890b);
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--navy);font-size:15px;flex-shrink:0;}
+  header h1{font-size:17px;margin:0;line-height:1.1;}
+  header .sub{font-size:11px;opacity:.7;font-weight:400;}
+  header .badge{margin-left:auto;background:#22406b;color:#cfe0f3;font-size:10.5px;font-weight:700;
+    padding:5px 10px;border-radius:20px;letter-spacing:.5px;}
+  nav{display:flex;background:var(--navy2);position:sticky;top:66px;z-index:19;}
+  nav button{flex:1;background:none;border:none;color:#cdd8e6;padding:12px 4px;font-size:13px;font-weight:600;
+    cursor:pointer;border-bottom:3px solid transparent;}
+  nav button.active{color:#fff;border-bottom-color:var(--accent);}
+  main{max-width:1000px;margin:0 auto;padding:16px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;
+    box-shadow:0 1px 3px rgba(20,40,70,.05);}
+  .card h2{margin:0 0 12px;font-size:15px;color:var(--navy);}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 4px;}
+  select,input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font-size:15px;
+    background:#fff;color:var(--text);font-family:inherit;}
+  .kgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;}
+  .kpi .v{font-size:22px;font-weight:800;color:var(--navy);line-height:1.1;}
+  .kpi .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-top:5px;}
+  .kpi.hero{grid-column:span 2;background:var(--navy);border-color:var(--navy);}
+  .kpi.hero .v{color:#fff;font-size:30px;}
+  .kpi.hero .l{color:#9fb4cc;}
+  .seg{display:flex;background:#e7edf4;border-radius:10px;padding:4px;margin-bottom:14px;}
+  .seg button{flex:1;border:none;background:none;padding:9px;font-size:13px;font-weight:700;color:var(--muted);
+    border-radius:7px;cursor:pointer;}
+  .seg button.active{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.3px;}
+  td.num,th.num{text-align:right;}
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;
+    padding:12px 22px;border-radius:30px;font-weight:700;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25);
+    opacity:0;pointer-events:none;transition:opacity .3s;z-index:50;}
+  .toast.show{opacity:1;}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;}
+  .tools button{flex:1;min-width:120px;}
+  .ghost{background:#fff;color:var(--steel);border:1px solid var(--steel);border-radius:8px;padding:10px 14px;
+    font-size:13px;font-weight:600;cursor:pointer;}
+  .danger{color:var(--red);border-color:var(--red);}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px;font-size:14px;}
+  .chartbox{position:relative;height:230px;}
+  details summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:14px;}
+  .ratesgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+  .ratesgrid label{margin-bottom:4px;}
+  .refresh{background:#22406b;border:none;color:#cfe0f3;font-size:11px;font-weight:700;padding:6px 12px;
+    border-radius:20px;cursor:pointer;}
+  @media(max-width:520px){.kpi .v{font-size:19px;}.kpi.hero .v{font-size:26px;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">BB</div>
+  <div>
+    <h1>BB Rail Tech</h1>
+    <div class="sub">Manager Dashboard &middot; Norfolk Southern</div>
+  </div>
+  <div style="margin-left:auto;text-align:right">
+    <button class="refresh" onclick="refresh()">↻ Refresh</button>
+    <div id="connStatus" style="font-size:10px;color:#9fb4cc;margin-top:3px"></div>
+  </div>
+</header>
+
+<nav>
+  <button id="tab-dash" class="active" onclick="showTab('dash')">Dashboard</button>
+  <button id="tab-data" onclick="showTab('data')">Entries</button>
+</nav>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="view-dash">
+    <div class="seg">
+      <button id="p-daily" onclick="setPeriod('daily')">Daily</button>
+      <button id="p-weekly" class="active" onclick="setPeriod('weekly')">Weekly</button>
+      <button id="p-monthly" onclick="setPeriod('monthly')">Monthly</button>
+    </div>
+    <div class="card" style="padding:12px 14px;">
+      <label style="margin-bottom:6px">Showing period</label>
+      <select id="periodPick" onchange="renderDash()"></select>
+    </div>
+
+    <div class="kgrid" id="kpiGrid"></div>
+
+    <div class="card" id="dailyCard" style="margin-top:14px;display:none">
+      <h2 id="dailyTitle">Daily breakdown</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th>Truck</th><th>Operator</th><th class="num">Plate Count</th>
+            <th class="num">Revenue</th><th class="num">Cost</th><th class="num">Margin</th>
+          </tr></thead>
+          <tbody id="dailyBody"></tbody>
+          <tfoot id="dailyFoot"></tfoot>
+        </table>
+      </div>
+      <p style="font-size:11.5px;color:var(--muted);margin:10px 0 0">Cost = truck-hrs × truck rate + labor-hrs × labor rate (set both in NS Rate Settings on the Entries tab).</p>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2 id="trendTitle">Revenue trend</h2>
+      <div class="chartbox"><canvas id="trendChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>Revenue by crew / operator</h2>
+      <div class="chartbox"><canvas id="crewChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ENTRIES -->
+  <section id="view-data" style="display:none">
+    <div class="card">
+      <h2>All Entries (<span id="entryCount">0</span>)</h2>
+      <div class="tablewrap">
+        <table id="entryTable">
+          <thead><tr>
+            <th>Date</th><th>Operator</th><th>Truck</th><th>Job</th><th>Location</th>
+            <th class="num">Plates</th><th class="num">Staged</th><th class="num">Lbr-hrs</th><th class="num">Trk-hrs</th>
+            <th class="num">Revenue</th><th class="num">$/Lbr-hr</th><th class="num">$/Trk-hr</th><th></th>
+          </tr></thead>
+          <tbody id="entryBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyData" class="empty" style="display:none">No reports yet. Operators submit them from the Operator Report page.</div>
+    </div>
+
+    <div class="card">
+      <h2>Tools</h2>
+      <div class="tools">
+        <button class="ghost" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="ghost local-only" onclick="document.getElementById('importer').click()">⬆ Import CSV</button>
+        <button class="ghost local-only" onclick="loadSample()">↺ Load sample data</button>
+        <button class="ghost danger local-only" onclick="clearAll()">🗑 Clear all</button>
+      </div>
+      <input type="file" id="importer" accept=".csv" style="display:none" onchange="importCSV(event)">
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>NS Rate Settings (editable)</summary>
+        <p style="font-size:11.5px;color:var(--muted);margin-top:10px">From the NS Services Agreement / Change Order 2. Adjust if contract terms change.</p>
+        <div class="ratesgrid">
+          <div><label>$ per plate</label><input type="number" step="0.01" id="r_plate"></div>
+          <div><label>Direct-feed bonus $/plate</label><input type="number" step="0.01" id="r_direct"></div>
+          <div><label>Base charge / workday</label><input type="number" step="1" id="r_base"></div>
+          <div><label>Trucking $/mile (past 50)</label><input type="number" step="0.01" id="r_mile"></div>
+          <div><label>Automation credit $/employee/day</label><input type="number" step="0.01" id="r_auto"></div>
+          <div><label>Truck cost $/truck-hr</label><input type="number" step="0.01" id="r_truckCost"></div>
+          <div><label>Labor cost $/labor-hr</label><input type="number" step="0.01" id="r_laborCost"></div>
+        </div>
+        <button class="ghost" style="margin-top:10px" onclick="saveRates()">Save rates</button>
+      </details>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CONFIG — paste your Google Apps Script Web App URL between the
+   quotes below (the SAME url you put in the operator page).
+   Until you do, the dashboard shows local sample data only.
+   ============================================================ */
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbx87yILMDxhoF4HGklAXFTLE5dOyD9Y9FvJdXtG1eKvtNCvs0pZNBMM7xpNBYnWO28J/exec';
+
+const LS_ENTRIES='bbrt_entries_v1', LS_RATES='bbrt_rates_v1';
+const DEFAULT_RATES={plate:0.72, direct:0.51, base:1751, mile:2.06, auto:283.25, truckCost:0, laborCost:0};
+let rates = Object.assign({...DEFAULT_RATES}, load(LS_RATES) || {});
+let entries = load(LS_ENTRIES) || null;   // cache of last pull
+
+function load(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
+function save(k,v){localStorage.setItem(k,JSON.stringify(v));}
+
+/* Pull all reports from the Google Sheet */
+async function pullFromSheet(){
+  setStatus('Loading…');
+  try{
+    const res=await fetch(WEB_APP_URL,{method:'GET'});
+    const j=await res.json();
+    if(!j.ok) throw new Error(j.error||'bad response');
+    entries=j.data.map(normalize);
+    save(LS_ENTRIES,entries);
+    setStatus('Connected ✓');
+    buildPeriodPicker();renderDash();renderTable();
+  }catch(err){
+    setStatus('Offline — showing last data');
+    if(!entries) entries=[];
+    buildPeriodPicker();renderDash();renderTable();
+  }
+}
+function normalize(o){
+  // ensure consistent types coming back from the sheet
+  o.directfeed=(o.directfeed===true||o.directfeed==='true'||o.directfeed==='TRUE');
+  ['hours','track','plates','staged','miles'].forEach(k=>{ if(o[k]==='') o[k]=''; });
+  return o;
+}
+function setStatus(t){const el=document.getElementById('connStatus'); if(el) el.textContent=t;}
+
+/* helpers */
+function crewSize(l){return (l||'').split(',').map(s=>s.trim()).filter(Boolean).length+1;}
+function laborHours(e){return crewSize(e.laborers)*(parseFloat(e.hours)||0);}
+function truckHours(e){return parseFloat(e.track)||parseFloat(e.hours)||0;}
+function revenue(e){
+  const plates=parseFloat(e.plates)||0, miles=parseFloat(e.miles)||0, emp=crewSize(e.laborers);
+  // staged plates earn the extra per-plate bonus; fall back to legacy directfeed flag
+  const staged = (e.staged!==undefined && e.staged!=='' && e.staged!==null)
+                 ? (parseFloat(e.staged)||0)
+                 : (e.directfeed ? plates : 0);
+  let r=rates.base + plates*rates.plate;
+  r+=staged*rates.direct;
+  r+=miles*rates.mile; r-=emp*rates.auto;
+  return r;
+}
+function cost(e){return truckHours(e)*(rates.truckCost||0) + laborHours(e)*(rates.laborCost||0);}
+function money(n){return '$'+(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money0(n){return '$'+Math.round(n||0).toLocaleString('en-US');}
+
+/* tabs */
+function showTab(t){
+  ['dash','data'].forEach(x=>{
+    document.getElementById('view-'+x).style.display=x===t?'block':'none';
+    document.getElementById('tab-'+x).classList.toggle('active',x===t);
+  });
+  if(t==='dash'){buildPeriodPicker();renderDash();}
+  if(t==='data')renderTable();
+}
+function refresh(){
+  if(WEB_APP_URL){ pullFromSheet().then(()=>toast('Refreshed ✓')); }
+  else { entries=load(LS_ENTRIES)||[];buildPeriodPicker();renderDash();renderTable();toast('Refreshed (local) ✓'); }
+}
+
+/* period keys */
+function dObj(s){return new Date(s+'T00:00:00');}
+function weekKey(s){const d=dObj(s);const day=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-day);
+  const sun=new Date(mon);sun.setDate(mon.getDate()+6);const f=x=>(x.getMonth()+1)+'/'+x.getDate();
+  return {key:mon.toISOString().slice(0,10),label:'Week of '+f(mon)+' – '+f(sun)};}
+function monthKey(s){const d=dObj(s);const n=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return {key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),label:n[d.getMonth()]+' '+d.getFullYear()};}
+function dayKey(s){const d=dObj(s);return {key:s,label:d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};}
+function keyer(){return currentPeriod==='daily'?dayKey:currentPeriod==='monthly'?monthKey:weekKey;}
+
+/* dashboard */
+let currentPeriod='weekly',currentBucket=null,trendC=null,crewC=null;
+function setPeriod(p){currentPeriod=p;currentBucket=null;
+  ['daily','weekly','monthly'].forEach(x=>document.getElementById('p-'+x).classList.toggle('active',x===p));
+  buildPeriodPicker();renderDash();}
+function buildPeriodPicker(){
+  const kf=keyer();const map={};
+  entries.forEach(e=>{if(e.date){const k=kf(e.date);map[k.key]=k.label;}});
+  const keys=Object.keys(map).sort().reverse();
+  const sel=document.getElementById('periodPick');sel.innerHTML='';
+  if(!keys.length){sel.innerHTML='<option>No data</option>';currentBucket=null;return;}
+  keys.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=map[k];sel.appendChild(o);});
+  if(!currentBucket||!map[currentBucket])currentBucket=keys[0];
+  sel.value=currentBucket;
+}
+function renderDash(){
+  if(!entries.length){document.getElementById('kpiGrid').innerHTML='<div class="kpi hero"><div class="v">$0</div><div class="l">No data yet</div></div>';return;}
+  currentBucket=document.getElementById('periodPick').value;
+  const kf=keyer();
+  const inB=entries.filter(e=>e.date&&kf(e.date).key===currentBucket);
+  let rev=0,lhr=0,thr=0,plates=0;
+  inB.forEach(e=>{rev+=revenue(e);lhr+=laborHours(e);thr+=truckHours(e);plates+=parseFloat(e.plates)||0;});
+  document.getElementById('kpiGrid').innerHTML=`
+    <div class="kpi hero"><div class="v">${money0(rev)}</div><div class="l">Total Revenue</div></div>
+    <div class="kpi"><div class="v">${money(lhr?rev/lhr:0)}</div><div class="l">Revenue / Labor-hr</div></div>
+    <div class="kpi"><div class="v">${money(thr?rev/thr:0)}</div><div class="l">Revenue / Truck-hr</div></div>
+    <div class="kpi"><div class="v">${plates.toLocaleString()}</div><div class="l">Plates Distributed</div></div>
+    <div class="kpi"><div class="v">${inB.length}</div><div class="l">Reports</div></div>
+    <div class="kpi"><div class="v">${lhr.toFixed(0)}</div><div class="l">Labor Hours</div></div>
+    <div class="kpi"><div class="v">${thr.toFixed(0)}</div><div class="l">Truck Hours</div></div>`;
+  renderDailyTable(inB);
+  renderTrend();renderCrew(inB);
+}
+function renderDailyTable(inB){
+  const card=document.getElementById('dailyCard');
+  if(currentPeriod!=='daily'){card.style.display='none';return;}
+  card.style.display='block';
+  document.getElementById('dailyTitle').textContent='Daily breakdown — '+(document.getElementById('periodPick').selectedOptions[0]?.textContent||'');
+  const body=document.getElementById('dailyBody');body.innerHTML='';
+  let tR=0,tC=0,tP=0;
+  [...inB].sort((a,b)=>(a.operator||'').localeCompare(b.operator||'')).forEach(e=>{
+    const rev=revenue(e),cst=cost(e),pl=parseFloat(e.plates)||0;
+    tR+=rev;tC+=cst;tP+=pl;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${e.truck||'—'}</td><td>${e.operator||''}</td><td class="num">${pl}</td>
+      <td class="num">${money0(rev)}</td><td class="num">${money0(cst)}</td><td class="num">${money0(rev-cst)}</td>`;
+    body.appendChild(tr);
+  });
+  document.getElementById('dailyFoot').innerHTML = inB.length?
+    `<tr style="font-weight:800;color:var(--navy)"><td colspan="2">TOTAL</td>
+      <td class="num">${tP.toLocaleString()}</td><td class="num">${money0(tR)}</td>
+      <td class="num">${money0(tC)}</td><td class="num">${money0(tR-tC)}</td></tr>` : '';
+  if(!inB.length) body.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:18px">No reports this day.</td></tr>';
+}
+function renderTrend(){
+  const kf=keyer();const map={};
+  entries.forEach(e=>{if(!e.date)return;const k=kf(e.date);(map[k.key]=map[k.key]||{label:k.label,rev:0}).rev+=revenue(e);});
+  const keys=Object.keys(map).sort();
+  document.getElementById('trendTitle').textContent='Revenue trend ('+currentPeriod+')';
+  if(trendC)trendC.destroy();
+  trendC=new Chart(document.getElementById('trendChart'),{type:'bar',
+    data:{labels:keys.map(k=>map[k].label),datasets:[{data:keys.map(k=>Math.round(map[k].rev)),
+      backgroundColor:keys.map(k=>k===currentBucket?'#f5a623':'#2e6da4'),borderRadius:6}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'$'+(v/1000)+'k'}}},
+      onClick:(ev,el)=>{if(el.length){currentBucket=keys[el[0].index];document.getElementById('periodPick').value=currentBucket;renderDash();}}}});
+}
+function renderCrew(inB){
+  const map={};inB.forEach(e=>{const k=e.operator||'—';map[k]=(map[k]||0)+revenue(e);});
+  const pairs=Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  if(crewC)crewC.destroy();
+  crewC=new Chart(document.getElementById('crewChart'),{type:'bar',
+    data:{labels:pairs.map(p=>p[0]),datasets:[{data:pairs.map(p=>Math.round(p[1])),backgroundColor:'#173a63',borderRadius:6}]},
+    options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>'$'+(v/1000)+'k'}}}}});
+}
+
+/* table */
+function renderTable(){
+  const body=document.getElementById('entryBody');body.innerHTML='';
+  document.getElementById('entryCount').textContent=entries.length;
+  document.getElementById('emptyData').style.display=entries.length?'none':'block';
+  [...entries].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id).forEach(e=>{
+    const lhr=laborHours(e),thr=truckHours(e),rev=revenue(e);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${e.date||''}</td><td>${e.operator||''}</td><td>${e.truck||''}</td><td>${e.jobcode||''}</td><td>${e.location||''}</td>
+      <td class="num">${e.plates||0}</td><td class="num">${e.staged||0}</td><td class="num">${lhr.toFixed(1)}</td><td class="num">${thr.toFixed(1)}</td>
+      <td class="num">${money0(rev)}</td><td class="num">${money(lhr?rev/lhr:0)}</td><td class="num">${money(thr?rev/thr:0)}</td>
+      <td><button class="ghost danger" style="padding:4px 9px" onclick="delEntry(${e.id})">✕</button></td>`;
+    body.appendChild(tr);
+  });
+}
+function delEntry(id){
+  if(WEB_APP_URL){
+    if(!confirm('Delete this report from the shared Google Sheet?')) return;
+    fetch(WEB_APP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'delete',id:id})})
+      .then(()=>{entries=entries.filter(e=>String(e.id)!==String(id));save(LS_ENTRIES,entries);renderTable();renderDash();toast('Deleted ✓');})
+      .catch(()=>toast('Delete failed — check connection',true));
+  } else {
+    entries=entries.filter(e=>String(e.id)!==String(id));save(LS_ENTRIES,entries);renderTable();renderDash();
+  }
+}
+
+/* CSV */
+const COLS=['date','operator','truck','laborers','jobcode','location','hours','track','plates','staged','directfeed','miles','notes'];
+function exportCSV(){
+  const head=COLS.concat(['labor_hours','truck_hours','revenue']);
+  const rows=entries.map(e=>head.map(c=>{
+    let v=c==='labor_hours'?laborHours(e).toFixed(2):c==='truck_hours'?truckHours(e).toFixed(2):c==='revenue'?revenue(e).toFixed(2):e[c];
+    if(v===undefined||v===null)v='';v=String(v).replace(/"/g,'""');return /[",\n]/.test(v)?`"${v}"`:v;}).join(','));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[head.join(',')].concat(rows).join('\n')],{type:'text/csv'}));
+  a.download='bb_rail_tech_reports.csv';a.click();toast('CSV exported ✓');
+}
+function importCSV(ev){
+  const f=ev.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{const lines=r.result.split(/\r?\n/).filter(l=>l.trim());const head=splitCSV(lines[0]);let n=0;
+    for(let i=1;i<lines.length;i++){const vals=splitCSV(lines[i]);const o={id:Date.now()+i};
+      head.forEach((h,j)=>{if(COLS.includes(h))o[h]=vals[j];});
+      o.directfeed=(o.directfeed===true||o.directfeed==='true'||o.directfeed==='TRUE');
+      if(o.date||o.operator){entries.push(o);n++;}}
+    save(LS_ENTRIES,entries);renderTable();toast(n+' rows imported ✓');};
+  r.readAsText(f);ev.target.value='';
+}
+function splitCSV(line){const out=[];let cur='',q=false;
+  for(let i=0;i<line.length;i++){const c=line[i];
+    if(q){if(c==='"'&&line[i+1]==='"'){cur+='"';i++;}else if(c==='"'){q=false;}else cur+=c;}
+    else{if(c===','){out.push(cur);cur='';}else if(c==='"'){q=true;}else cur+=c;}}
+  out.push(cur);return out.map(s=>s.trim());}
+
+/* rates */
+function fillRates(){r_plate.value=rates.plate;r_direct.value=rates.direct;r_base.value=rates.base;r_mile.value=rates.mile;r_auto.value=rates.auto;
+  r_truckCost.value=rates.truckCost||0;r_laborCost.value=rates.laborCost||0;}
+function saveRates(){rates={plate:+r_plate.value,direct:+r_direct.value,base:+r_base.value,mile:+r_mile.value,auto:+r_auto.value,
+  truckCost:+r_truckCost.value,laborCost:+r_laborCost.value};
+  save(LS_RATES,rates);toast('Rates saved ✓');renderDash();renderTable();}
+
+/* sample data */
+function sampleData(){
+  const base=[
+    {operator:'Landon',truck:'DT-55',laborers:'Jimmy Bullock, Josh Bostic',jobcode:'NS Genesis',location:'NS',hours:10,track:7.5,plates:0,staged:0,notes:'Shop / mobilization'},
+    {operator:'Dillon K',truck:'T-29',laborers:'Smallwood',jobcode:'R-4',location:'Harrisburg PA',hours:10,track:8,plates:510,staged:480},
+    {operator:'Tony',truck:'T-46',laborers:'Hunner',jobcode:'R-5',location:'Harrisburg PA',hours:10,track:7,plates:498,staged:500},
+    {operator:'Big C.',truck:'T-38',laborers:'Ant',jobcode:'R-1',location:'Shockey',hours:9.5,track:7,plates:505,staged:0},
+    {operator:'Thad',truck:'T-56',laborers:'Lathan',jobcode:'R-8',location:'Noethiger PA',hours:8,track:5,plates:300,staged:0,notes:'1 day work'},
+    {operator:'Mark',truck:'T-18',laborers:'',jobcode:'Glasgow',location:'Glasgow VA',hours:10,track:8,plates:520,staged:510},
+    {operator:'Aaron',truck:'T-39',laborers:'Damon, Ethan',jobcode:'BNSF-OK',location:'Tulsa OK',hours:10.5,track:8,plates:540,staged:540,miles:12},
+  ];
+  const out=[];let id=1;
+  for(let d=0;d<18;d++){const day=new Date();day.setDate(day.getDate()-d);if(day.getDay()===0)continue;
+    const count=3+(d%3);
+    for(let c=0;c<count;c++){const b=base[(d+c)%base.length];const jitter=p=>Math.max(0,Math.round(p*(0.85+Math.random()*0.3)));
+      out.push({id:id++,date:day.toISOString().slice(0,10),operator:b.operator,truck:b.truck,laborers:b.laborers,
+        jobcode:b.jobcode,location:b.location,hours:b.hours,track:b.track,plates:jitter(b.plates),staged:jitter(b.staged),
+        directfeed:false,miles:b.miles||'',notes:b.notes||''});}}
+  return out;
+}
+function loadSample(){entries=sampleData();save(LS_ENTRIES,entries);buildPeriodPicker();renderDash();renderTable();toast('Sample data loaded ✓');}
+function clearAll(){if(confirm('Delete ALL reports? This cannot be undone.')){entries=[];save(LS_ENTRIES,entries);buildPeriodPicker();renderDash();renderTable();toast('All cleared');}}
+
+let toastT;function toast(m,e){const t=document.getElementById('toast');t.textContent=m;t.style.background=e?'var(--red)':'var(--green)';
+  t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
+
+/* init */
+(function init(){
+  fillRates();
+  if(WEB_APP_URL){
+    // connected mode: pull live data, hide local-only buttons
+    document.querySelectorAll('.local-only').forEach(b=>b.style.display='none');
+    if(!entries) entries=[];
+    pullFromSheet();
+  } else {
+    // demo mode: local sample data
+    if(!entries){entries=sampleData();save(LS_ENTRIES,entries);}
+    setStatus('Demo mode (no Sheet URL)');
+    buildPeriodPicker();renderDash();
+  }
+})();
+</script>
+</body>
+</html>
